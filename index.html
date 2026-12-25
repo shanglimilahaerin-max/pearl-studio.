@@ -2,7 +2,7 @@
 <html lang="es">
 <head>
 <meta charset="UTF-8"><meta name="viewport" content="width=device-width,initial-scale=1,viewport-fit=cover">
-<meta name="theme-color" content="#fffafa"><title>Pearl Studio v6</title>
+<meta name="theme-color" content="#fffafa"><title>Pearl Studio v16</title>
 <style>
 :root{--rose:#B76E79;--deep:#98545f;--pink:#F2D5D7;--blush:#E9D7D0;--ink:#45383a;--muted:#927f82;--line:#f0e3e4;--bg:#fffafa}
 *{box-sizing:border-box}body{margin:0;background:var(--bg);color:var(--ink);font-family:Inter,-apple-system,BlinkMacSystemFont,"Segoe UI",sans-serif}button,input{font:inherit}button{cursor:pointer}
@@ -140,6 +140,13 @@ input[type=file]{display:none}
   </div>
   <div class="timebar"><b id="studioClock">00:00</b><span>● LISTO PARA GRABAR</span><button id="addTrack">＋ Carril</button></div>
   <div id="audioMode" class="studio-mode active">
+    <div class="card" id="recordingControls" style="margin:4px 0 12px">
+      <div style="display:flex;align-items:center;justify-content:space-between;gap:10px"><b>Entrada de micrófono</b><button class="secondary" id="monitorToggle" type="button" aria-pressed="false">Monitor: OFF</button></div>
+      <p class="notice" style="margin:7px 0">Monitor OFF: no escucharás tu voz en los audífonos, pero seguirá grabándose. El instrumental y el acapella continúan sonando.</p>
+      <label style="display:block;font-size:12px;font-weight:650">Ganancia de entrada · <span id="micGainLabel">100%</span><input id="micGain" type="range" min="50" max="200" step="5" value="100" style="display:block;width:100%;accent-color:var(--rose);margin-top:8px"></label>
+      <div style="display:flex;align-items:center;gap:10px;margin-top:9px"><span style="font-size:10px;color:var(--muted);white-space:nowrap">NIVEL</span><div style="height:9px;flex:1;background:#f4e7e8;border-radius:9px;overflow:hidden"><div id="micMeter" style="height:100%;width:0%;background:#b76e79;border-radius:9px;transition:width .06s"></div></div><span id="micMeterLabel" style="font-size:10px;color:var(--muted);min-width:35px;text-align:right">—</span></div>
+      <p class="notice" style="margin:7px 0 0">Ajusta la ganancia hasta ver un nivel estable sin llegar al rojo. Si distorsiona, bájala. Usa audífonos para evitar que la música entre por el micrófono.</p>
+    </div>
     <div class="timeline-ruler"><span>00:00</span><span>00:10</span><span>00:20</span><span>00:30</span><span>00:40</span></div>
     <div class="timeline-seek"><label>POSICIÓN · TOCA LA REGLA DEL CARRIL</label><span id="seekLabel">00:00.0</span></div><label class="latency">Compensación manual (ms) <input id="latencyMs" type="number" min="0" max="500" step="10" value="0"></label>
     <button class="secondary" id="exportMix">⇩ Exportar mezcla WAV</button><div class="track-head-pro"><b>TUS PISTAS</b><span id="trackCount">1 / 18</span></div>
@@ -160,7 +167,7 @@ input[type=file]{display:none}
   <div id="fxMode" class="studio-mode">
     <div class="fx-header"><b>Vocal FX</b><button class="fx-create" id="createFx">＋ Crear FX</button></div>
     <div class="card" style="margin-bottom:12px"><b>Mis FX guardados</b><div id="fxPresetList" style="margin-top:10px"><div class="muted">Crea y guarda tus propios presets vocales.</div></div></div>
-    <div class="card" style="margin-bottom:12px"><b>Procesar clip vocal</b><p class="notice">Selecciona un clip en Audio. Se crea una copia procesada; puedes deshacerla.</p><label>Corrección de tono (%) <input id="tuneAmt" type="range" min="0" max="100" value="65"></label><label>Reducción de ruido (puerta de ruido) <input id="noiseAmt" type="range" min="0" max="100" value="45"></label><label>Nota raíz <select id="tuneKey"></select></label><label>Escala <select id="tuneScale"><option value="major">Mayor</option><option value="minor">Menor</option><option value="chromatic">Cromática</option></select></label><button class="primary" id="processVocal">Procesar clip</button><button id="undoVocal">Deshacer procesamiento</button></div><div class="card"><div class="muted" id="fxTarget">Selecciona una pista en Audio para editar sus efectos.</div><div class="fx-grid" id="fxControls"></div><p class="notice">Los efectos se aplican a la reproducción y a la mezcla WAV.</p></div>
+    <div class="card" style="margin-bottom:12px"><b>Procesar clip vocal</b><p class="notice">Opcional: para una voz natural, deja tono y ruido en 0 y no pulses Procesar. El procesamiento puede alterar el timbre.</p><label>Corrección de tono (%) <input id="tuneAmt" type="range" min="0" max="100" value="0"></label><label>Reducción de ruido (puerta de ruido) <input id="noiseAmt" type="range" min="0" max="100" value="0"></label><label>Nota raíz <select id="tuneKey"></select></label><label>Escala <select id="tuneScale"><option value="major">Mayor</option><option value="minor">Menor</option><option value="chromatic">Cromática</option></select></label><button class="primary" id="processVocal">Procesar clip</button><button id="undoVocal">Deshacer procesamiento</button></div><div class="card"><div class="muted" id="fxTarget">Selecciona una pista en Audio para editar sus efectos.</div><div class="fx-grid" id="fxControls"></div><p class="notice">Los efectos se aplican a la reproducción y a la mezcla WAV.</p></div>
   </div>
   <div class="transport-pro">
     <button id="rewindStudio" aria-label="Volver al inicio">|◀</button>
@@ -189,7 +196,7 @@ input[type=file]{display:none}
 <script src="dsp.js"></script><script>
 
 const $=id=>document.getElementById(id), MAX_TRACKS=18;
-let db,tracks=[],selected=0,clipIndex=0,sessionName='My Cover',ctx,master,playing=false,head=0,anchor=0,origin=0,nodes=[],raf=0,rec=null,starting=false,token=0;
+let db,tracks=[],selected=0,clipIndex=0,sessionName='My Cover',ctx,master,playing=false,head=0,anchor=0,origin=0,nodes=[],raf=0,rec=null,starting=false,token=0,micGainNode=null,monitorGainNode=null,micAnalyser=null,micMeterRaf=0,monitorEnabled=false;
 const cache=new WeakMap();
 const defaults=()=>({reverb:0,echo:0,compressor:0,eq:50});
 const $el=(tag,txt,cls)=>{let e=document.createElement(tag);if(txt!=null)e.textContent=txt;if(cls)e.className=cls;return e};
@@ -207,7 +214,8 @@ $('addTrack').onclick=()=>{if(!rec&&!starting)add()};
 function mode(id){document.querySelectorAll('.studio-mode').forEach(e=>e.classList.toggle('active',e.id===id));document.querySelectorAll('.mode-tab').forEach(e=>e.classList.toggle('active',e.dataset.mode===id));if(id==='fxMode')fxUI()}
 document.querySelectorAll('.mode-tab').forEach(b=>b.onclick=()=>mode(b.dataset.mode));
 $('lyricsQuick').onclick=()=>mode('lyricsMode');$('lyricsInput').oninput=()=>$('lyricsReader').textContent=$('lyricsInput').value||'Tu letra aparecerá aquí.';$('lyricsReset').onclick=()=>$('lyricsReader').scrollTop=0;
-function audio(){if(!ctx){ctx=new (window.AudioContext||window.webkitAudioContext)();master=ctx.createGain();master.gain.value=0.65;master.connect(ctx.destination)}return ctx}
+function audio(){if(!ctx){ctx=new (window.AudioContext||window.webkitAudioContext)();master=ctx.createGain();master.gain.value=1;master.connect(protect(ctx,ctx.destination))}return ctx}
+function protect(c,dest){let d=c.createDynamicsCompressor();d.threshold.value=-3;d.knee.value=3;d.ratio.value=12;d.attack.value=.003;d.release.value=.15;d.connect(dest);return d}
 async function decode(blob){if(!cache.has(blob)){let b=await audio().decodeAudioData(await blob.arrayBuffer());cache.set(blob,b)}return cache.get(blob)}
 function time(){return playing?Math.max(origin,origin+audio().currentTime-anchor):head}
 function fmt(v){v=Math.max(0,v||0);return String(Math.floor(v/60)).padStart(2,'0')+':'+String(Math.floor(v%60)).padStart(2,'0')+'.'+Math.floor(v%1*10)}
@@ -287,7 +295,7 @@ function render(){
  let actions=$el('div',null,'track-actions');
  actions.append(button(rec&&rec.t===t?'■ Detener':'● Grabar',()=>rec&&rec.t===t?stopRec():record(i),'rec'),
  button('M',()=>{t.muted=!t.muted;gains();render()},'ms'+(t.muted?' active-m':'')),button('S',()=>{t.solo=!t.solo;gains();render()},'ms'+(t.solo?' active-s':'')));
- let vol=$el('input');vol.type='range';vol.min=0;vol.max=1.5;vol.step=.01;vol.value=t.volume;vol.title='Volumen';vol.oninput=()=>{t.volume=+vol.value;gains()};actions.append(vol,button('⇧ Audio',()=>{if(!editing())return;pending=i;kind='Audio';$('audioFile').multiple=false;$('audioFile').click()}));box.append(actions);
+ let vol=$el('input');vol.type='range';vol.min=0;vol.max=2;vol.step=.01;vol.value=t.volume;vol.title='Volumen de pista · 0 a 200 %';vol.oninput=()=>{t.volume=+vol.value;gains()};actions.append(vol,button('⇧ Audio',()=>{if(!editing())return;pending=i;kind='Audio';$('audioFile').multiple=false;$('audioFile').click()}));box.append(actions);
  box.append($el('div','Arrastra la punta rosa para mover el cursor · arrastra los clips para sincronizarlos','clip-help'),makeLane(t,i));
  box.append(button('Pegar en cursor',()=>pasteClip(i)));
  if(!t.clips.length)box.append($el('div',rec&&rec.t===t?'● GRABANDO':'Pista vacía','wave'));
@@ -303,21 +311,44 @@ $('importAudio').onclick=()=>{if(!editing())return;pending=-1;kind='Audio';$('au
 for(let [id,k] of [['importInstrumental','Instrumental'],['importAcapella','Acapella']])$(id).onclick=()=>{if(!editing())return;pending=-1;kind=k;$('audioFile').multiple=false;$('audioFile').click()};
 $('audioFile').onchange=async e=>{let files=[...e.target.files];e.target.value='';for(let f of files){try{let b=await decode(f);let c={blob:f,startAt:0,offset:0,duration:b.duration};if(pending>=0&&tracks[pending]){tracks[pending].clips.push(c);selected=pending;clipIndex=tracks[pending].clips.length-1}else{let idx=add({name:kind==='Audio'?f.name.replace(/\.[^.]+$/,''):kind,clips:[c]});if(idx===undefined)break}pending=-1}catch{toast('Formato de audio no compatible.')}}render();clock()};
 let captureModule;
+function setMonitor(enabled){
+ monitorEnabled=!!enabled;
+ if(monitorGainNode&&ctx)monitorGainNode.gain.setTargetAtTime(monitorEnabled?1:0,ctx.currentTime,.012);
+ const b=$('monitorToggle');if(b){b.textContent='Monitor: '+(monitorEnabled?'ON':'OFF');b.setAttribute('aria-pressed',String(monitorEnabled));b.classList.toggle('active-m',monitorEnabled)}
+}
+function setMicGain(value){
+ const v=Math.max(.5,Math.min(2,Number(value)||1));$('micGainLabel').textContent=Math.round(v*100)+'%';
+ if(micGainNode&&ctx)micGainNode.gain.setTargetAtTime(v,ctx.currentTime,.025);
+}
+function stopMicMeter(){cancelAnimationFrame(micMeterRaf);micMeterRaf=0;$('micMeter').style.width='0%';$('micMeterLabel').textContent='—'}
+function startMicMeter(){
+ if(!micAnalyser)return;const data=new Float32Array(micAnalyser.fftSize);
+ const tick=()=>{if(!rec||!micAnalyser)return;micAnalyser.getFloatTimeDomainData(data);let peak=0;for(let x of data)peak=Math.max(peak,Math.abs(x));let pct=Math.min(100,peak*100);$('micMeter').style.width=pct+'%';$('micMeter').style.background=peak>.92?'#d34b55':'#b76e79';$('micMeterLabel').textContent=peak>.92?'CLIP':Math.round(pct)+'%';micMeterRaf=requestAnimationFrame(tick)};tick();
+}
 async function record(i){
- if(rec||starting)return;starting=true;let stream,source,node;
+ if(rec||starting)return;starting=true;let stream,source,node,inputGain,monitorGain,analyser,silent;
  try{
  let c=audio();await c.resume();if(!navigator.mediaDevices?.getUserMedia||!c.audioWorklet)throw Error('AudioWorklet no disponible');
  if(!captureModule)captureModule=c.audioWorklet.addModule('./capture.js').catch(e=>{captureModule=null;throw e});await captureModule;
- stream=await navigator.mediaDevices.getUserMedia({audio:{channelCount:1,echoCancellation:false,noiseSuppression:false,autoGainControl:false}});
- source=c.createMediaStreamSource(stream);node=new AudioWorkletNode(c,'pearl-capture',{numberOfInputs:1,numberOfOutputs:1,outputChannelCount:[1]});let silent=c.createGain();silent.gain.value=0;source.connect(node);node.connect(silent);silent.connect(c.destination);
+ const audioConstraints={channelCount:{ideal:1},sampleRate:{ideal:c.sampleRate},echoCancellation:false,noiseSuppression:false,autoGainControl:false};
+ try{stream=await navigator.mediaDevices.getUserMedia({audio:audioConstraints})}catch(firstError){stream=await navigator.mediaDevices.getUserMedia({audio:true})}
+ source=c.createMediaStreamSource(stream);inputGain=c.createGain();inputGain.gain.value=Math.max(.5,Math.min(2,Number($('micGain').value)/100||1));
+ monitorGain=c.createGain();monitorGain.gain.value=monitorEnabled?1:0;
+ analyser=c.createAnalyser();analyser.fftSize=1024;
+ node=new AudioWorkletNode(c,'pearl-capture',{numberOfInputs:1,numberOfOutputs:1,outputChannelCount:[1]});silent=c.createGain();silent.gain.value=0;
+ source.connect(inputGain);inputGain.connect(node);inputGain.connect(monitorGain);monitorGain.connect(c.destination);inputGain.connect(analyser);node.connect(silent);silent.connect(c.destination);
  let start=playing?time():head;if(playing)stop();await play(start,true);if(!playing)throw Error('playback');
- let r={t:tracks[i],stream,node,source,silent,start,chunks:[],stopping:false};rec=r;
+ let r={t:tracks[i],stream,node,source,inputGain,monitorGain,analyser,silent,start,chunks:[],stopping:false};rec=r;micGainNode=inputGain;monitorGainNode=monitorGain;micAnalyser=analyser;
  node.port.onmessage=async e=>{if(e.data.type==='chunk')r.chunks.push(e.data.data);if(e.data.type==='done'){
- stream.getTracks().forEach(x=>x.stop());source.disconnect();node.disconnect();silent.disconnect();
- try{let total=r.chunks.reduce((n,a)=>n+a.length,0),trim=Math.min(total,Math.round(Math.max(0,Math.min(500,Number($('latencyMs').value)||0))*c.sampleRate/1000));if(total<=trim)throw Error('Toma vacía');let buf=c.createBuffer(1,total-trim,c.sampleRate),out=buf.getChannelData(0),pos=0,skip=trim;for(let chunk of r.chunks){let cut=Math.min(skip,chunk.length);skip-=cut;out.set(chunk.subarray(cut),pos);pos+=chunk.length-cut}let blob=wav(buf);cache.set(blob,buf);r.t.clips.push({blob,startAt:r.start,offset:0,duration:buf.duration});selected=tracks.indexOf(r.t);clipIndex=r.t.clips.length-1;toast('Toma PCM guardada.')}catch{toast('No se pudo guardar la toma.')}rec=null;stop();render();clock();}};
- node.port.postMessage({type:'start',frame:Math.round(anchor*c.sampleRate)});render();toast('Grabando desde '+fmt(start));
- }catch(e){stream?.getTracks().forEach(x=>x.stop());try{source?.disconnect();node?.disconnect()}catch{}rec=null;stop();toast('No se pudo grabar. Revisa HTTPS, permisos y compatibilidad AudioWorklet.')}finally{starting=false}
+ stream.getTracks().forEach(x=>x.stop());for(const x of [source,inputGain,node,monitorGain,analyser,silent]){try{x.disconnect()}catch{}}
+ stopMicMeter();micGainNode=monitorGainNode=micAnalyser=null;
+ try{let total=r.chunks.reduce((n,a)=>n+a.length,0),trim=Math.min(total,Math.round(Math.max(0,Math.min(500,Number($('latencyMs').value)||0))*c.sampleRate/1000));if(total<=trim)throw Error('Toma vacía');let buf=c.createBuffer(1,total-trim,c.sampleRate),out=buf.getChannelData(0),pos=0,skip=trim;for(let chunk of r.chunks){let cut=Math.min(skip,chunk.length);skip-=cut;out.set(chunk.subarray(cut),pos);pos+=chunk.length-cut}let blob=wav(buf);cache.set(blob,buf);r.t.clips.push({blob,startAt:r.start,offset:0,duration:buf.duration});selected=tracks.indexOf(r.t);clipIndex=r.t.clips.length-1;toast('Toma PCM guardada.')}catch(err){toast('No se pudo guardar la toma: '+err.message)}rec=null;stop();render();clock();}};
+ node.port.postMessage({type:'start',frame:Math.round(anchor*c.sampleRate)});render();startMicMeter();toast('Grabando desde '+fmt(start));
+ }catch(e){stream?.getTracks().forEach(x=>x.stop());for(const x of [source,inputGain,node,monitorGain,analyser,silent]){try{x?.disconnect()}catch{}}stopMicMeter();micGainNode=monitorGainNode=micAnalyser=null;rec=null;stop();toast('No se pudo grabar. Revisa permisos del micrófono y compatibilidad del navegador.');}finally{starting=false}
 }
+$('monitorToggle').onclick=()=>setMonitor(!monitorEnabled);
+$('micGain').oninput=()=>setMicGain($('micGain').value);
+
 function stopRec(){if(rec&&!rec.stopping){rec.stopping=true;rec.node.port.postMessage({type:'stop',frame:Math.round(audio().currentTime*audio().sampleRate)})}}
 
 const keys=[['reverb','Reverb'],['echo','Echo / Delay'],['compressor','Compressor'],['eq','EQ · Graves / agudos']];
@@ -342,7 +373,7 @@ function download(blob,name){let url=URL.createObjectURL(blob),a=$el('a');a.href
 async function mix(){
  let list=await prepare();if(!list.length)throw Error('No hay clips');
  let rate=44100,length=Math.ceil((end()+2)*rate);if(length>rate*1800)throw Error('Mezcla demasiado larga');
- let off=new OfflineAudioContext(2,length,rate),bus=off.createGain();bus.gain.value=0.65;bus.connect(off.destination);
+ let off=new OfflineAudioContext(2,length,rate),bus=off.createGain();bus.gain.value=1;bus.connect(protect(off,off.destination));
  for(let {t,clip,b} of list){let g=graph(off,bus,t),src=off.createBufferSource();src.buffer=b;src.connect(g.input);let len=Math.min(duration(clip),b.duration-(clip.offset||0));if(len>0)src.start(clip.startAt,clip.offset||0,len)}
  return await off.startRendering();
 }
@@ -354,7 +385,7 @@ const noteNames=['Do','Do♯','Re','Re♯','Mi','Fa','Fa♯','Sol','Sol♯','La'
 let vocalUndo=null;
 $('processVocal').onclick=async()=>{if(!editing())return;let t=tracks[selected],c=t?.clips[clipIndex];if(!c){toast('Selecciona un clip vocal en Audio.');return}let btn=$('processVocal');btn.disabled=true;try{let b=await decode(c.blob),rate=b.sampleRate,start=Math.round((c.offset||0)*rate),n=Math.min(Math.round(duration(c)*rate),b.length-start);if(n<=0||n>rate*180)throw Error('Usa un clip de hasta 3 minutos.');let opt={tune:+$('tuneAmt').value,noise:+$('noiseAmt').value,key:+$('tuneKey').value,scale:$('tuneScale').value};let result=audio().createBuffer(b.numberOfChannels,n,rate);for(let ch=0;ch<b.numberOfChannels;ch++){let data=b.getChannelData(ch).subarray(start,start+n);result.copyToChannel(pearlProcess(data,rate,opt),ch)}let blob=wav(result);cache.set(blob,result);vocalUndo={t,c,old:{...c}};c.blob=blob;c.offset=0;c.duration=n/rate;render();clock();toast('Clip procesado.');}catch(e){toast('No se pudo procesar: '+e.message)}finally{btn.disabled=false}};
 $('undoVocal').onclick=()=>{if(!editing())return;if(!vocalUndo||!tracks.includes(vocalUndo.t)||!vocalUndo.t.clips.includes(vocalUndo.c)){toast('No hay procesamiento para deshacer.');return}Object.assign(vocalUndo.c,vocalUndo.old);vocalUndo=null;render();clock();toast('Procesamiento deshecho.');};
-$('about').onclick=()=>{$('modalTitle').textContent='Pearl Studio v10';$('modalText').textContent='Estudio multipista con edición de clips, efectos por pista y exportación WAV. Procesamiento vocal offline: afinación granular y puerta de ruido.';$('modalActions').replaceChildren();$('modalBg').classList.add('show')};
+$('about').onclick=()=>{$('modalTitle').textContent='Pearl Studio v16';$('modalText').textContent='Estudio multipista con edición de clips, efectos por pista, exportación WAV, control de ganancia de micrófono y monitorización vocal opcional.';$('modalActions').replaceChildren();$('modalBg').classList.add('show')};
 $('closeModal').onclick=()=>$('modalBg').classList.remove('show');
 (async()=>{try{await openDB();await recent();presetUI();clock()}catch{toast('No se pudo abrir el almacenamiento local.')}})();
 
