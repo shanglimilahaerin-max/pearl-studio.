@@ -28,3 +28,24 @@ function pearlProcess(input, rate, opt) {
  }
  for(let i=0;i<n;i++)out[i]=weights[i]>1e-5?out[i]/weights[i]:gate[i];return out;
 }
+
+
+// Conservative peak normalization for newly recorded vocal takes.
+// Raises quiet takes by at most +12 dB and leaves already-hot takes untouched
+// apart from lowering them to the -3 dBFS target. It does not use clipping.
+function pearlNormalize(input, targetDb = -3, maxGainDb = 12) {
+ const out = new Float32Array(input.length);
+ let peak = 0;
+ for (let i = 0; i < input.length; i++) {
+  const x = Number.isFinite(input[i]) ? input[i] : 0;
+  out[i] = x;
+  const a = Math.abs(x);
+  if (a > peak) peak = a;
+ }
+ if (peak < 0.0005) return out; // Avoid amplifying near-silence/noise.
+ const target = Math.pow(10, targetDb / 20);
+ const maxGain = Math.pow(10, maxGainDb / 20);
+ const gain = Math.min(target / peak, maxGain);
+ for (let i = 0; i < out.length; i++) out[i] *= gain;
+ return out;
+}
